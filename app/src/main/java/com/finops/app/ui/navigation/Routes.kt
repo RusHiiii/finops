@@ -31,11 +31,15 @@ data class PortfolioRoute(val portfolioId: Long)
 data class HoldingRoute(val assetId: Long, val portfolioId: Long = RouteArgs.ALL)
 
 @Serializable
+data class RebalanceRoute(val portfolioId: Long)
+
+@Serializable
 data class InstrumentRoute(val ticker: String, val exchange: String)
 
 /**
  * Saisie d'une transaction. Pré-remplissage optionnel depuis un portefeuille ([portfolioId]),
- * une position ([assetId]) ou une fiche instrument (ticker, exchange, name, type, currency, price).
+ * une position ([assetId]) ou une fiche instrument (ticker, exchange, name, type, currency, price) ;
+ * [quantity] pré-remplie depuis le rééquilibrage.
  * [type], [currency] et [side] = noms d'enum. [transactionId] ≠ [RouteArgs.ALL] : modification de cette transaction.
  */
 @Serializable
@@ -49,6 +53,7 @@ data class AddTransactionRoute(
     val currency: String? = null,
     val price: String? = null,
     val side: String? = null,
+    val quantity: String? = null,
     val transactionId: Long = RouteArgs.ALL,
 )
 
@@ -63,5 +68,6 @@ object RouteArgs {
     const val CURRENCY = "currency"
     const val PRICE = "price"
     const val SIDE = "side"
+    const val QUANTITY = "quantity"
     const val TRANSACTION_ID = "transactionId"
 }

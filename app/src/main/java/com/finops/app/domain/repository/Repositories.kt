@@ -60,6 +60,12 @@ interface PortfolioRepository {
 
     suspend fun updateQuote(assetId: Long, price: Double, previousClose: Double?, at: Long)
     suspend fun updateUsdToEur(rate: Double, at: Long)
+
+    /** Répartition cible du portefeuille : id d'actif → poids en %. */
+    fun observeTargets(portfolioId: Long): Flow<Map<Long, Double>>
+
+    /** Remplace la répartition cible du portefeuille. */
+    suspend fun saveTargets(portfolioId: Long, targets: Map<Long, Double>)
 }
 
 /** Données de marché distantes (Google Finance). Toutes les méthodes lèvent [com.finops.app.domain.model.MarketDataException]. */

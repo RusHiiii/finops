@@ -295,6 +295,7 @@ class AddTransactionViewModel @Inject constructor(
                 type = args.get<String>(RouteArgs.TYPE)?.let { s -> AssetType.entries.firstOrNull { it.name == s } } ?: AssetType.ETF,
                 currency = args.get<String>(RouteArgs.CURRENCY)?.let { s -> CurrencyCode.entries.firstOrNull { it.name == s } } ?: CurrencyCode.EUR,
                 price = args.get<String>(RouteArgs.PRICE).orEmpty(),
+                quantity = args.get<String>(RouteArgs.QUANTITY).orEmpty(),
                 date = today,
                 assetLocked = ticker != null && exchange != null,
             )

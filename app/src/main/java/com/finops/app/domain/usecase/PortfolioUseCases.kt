@@ -176,3 +176,17 @@ internal fun validName(name: String): String {
     if (trimmed.length > MAX_PORTFOLIO_NAME) throw ValidationException("Nom trop long ($MAX_PORTFOLIO_NAME caractères max.)")
     return trimmed
 }
+
+/** Répartition cible d'un portefeuille (id d'actif → %). */
+class ObserveAllocationTargetsUseCase @Inject constructor(private val repository: PortfolioRepository) {
+    operator fun invoke(portfolioId: Long): Flow<Map<Long, Double>> = repository.observeTargets(portfolioId)
+}
+
+class SaveAllocationTargetsUseCase @Inject constructor(private val repository: PortfolioRepository) {
+    /** Poids en % entiers. @throws ValidationException si un poids est invalide ou si le total ne fait pas 100 %. */
+    suspend operator fun invoke(portfolioId: Long, targets: Map<Long, Double>) {
+        if (targets.values.any { it < 0 || it > 100 || it % 1.0 != 0.0 }) throw ValidationException("Chaque poids doit être un entier entre 0 et 100 %")
+        if (targets.values.sum() != 100.0) throw ValidationException("Le total des poids doit faire 100 %")
+        repository.saveTargets(portfolioId, targets.filterValues { it > 0 })
+    }
+}

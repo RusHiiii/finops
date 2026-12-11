@@ -111,6 +111,18 @@ interface IsinDao {
     suspend fun upsert(link: InstrumentIsinEntity)
 }
 
+@Dao
+interface AllocationTargetDao {
+    @Query("SELECT * FROM allocation_targets WHERE portfolioId = :portfolioId")
+    fun observe(portfolioId: Long): Flow<List<AllocationTargetEntity>>
+
+    @Query("DELETE FROM allocation_targets WHERE portfolioId = :portfolioId")
+    suspend fun clear(portfolioId: Long)
+
+    @Insert
+    suspend fun insertAll(items: List<AllocationTargetEntity>)
+}
+
 /** Accès en bloc pour la sauvegarde / restauration. */
 @Dao
 interface BackupDao {
@@ -119,16 +131,19 @@ interface BackupDao {
     @Query("SELECT * FROM transactions") suspend fun transactions(): List<TransactionEntity>
     @Query("SELECT * FROM watchlist") suspend fun watchlist(): List<WatchlistEntity>
     @Query("SELECT * FROM instrument_isin") suspend fun isins(): List<InstrumentIsinEntity>
+    @Query("SELECT * FROM allocation_targets") suspend fun targets(): List<AllocationTargetEntity>
 
     @Query("DELETE FROM transactions") suspend fun clearTransactions()
     @Query("DELETE FROM portfolios") suspend fun clearPortfolios()
     @Query("DELETE FROM assets") suspend fun clearAssets()
     @Query("DELETE FROM watchlist") suspend fun clearWatchlist()
     @Query("DELETE FROM instrument_isin") suspend fun clearIsins()
+    @Query("DELETE FROM allocation_targets") suspend fun clearTargets()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertPortfolios(items: List<PortfolioEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAssets(items: List<AssetEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTransactions(items: List<TransactionEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertWatchlist(items: List<WatchlistEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertIsins(items: List<InstrumentIsinEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTargets(items: List<AllocationTargetEntity>)
 }

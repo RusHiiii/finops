@@ -1,6 +1,7 @@
 package com.finops.app.data.remote
 
 import com.finops.app.domain.model.MarketDataException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonElement
 import javax.inject.Inject
 
@@ -13,10 +14,17 @@ class GoogleFinanceApi @Inject constructor(private val http: HttpClient) {
 
     /** HTML de la page de cotation de [symbol] (`TICKER:PLACE` ou paire `USD-EUR`). */
     suspend fun quotePage(symbol: String): String {
-        val response = call { http.get("$BASE/quote/$symbol?hl=en", HEADERS) }
-        if (response.code != 200) throw MarketDataException("Google Finance : HTTP ${response.code} pour $symbol")
-        return response.body
+        repeat(MAX_ATTEMPTS) { attempt ->
+            val response = call { http.get("$BASE/quote/$symbol?hl=en", HEADERS) }
+            if (response.code != 200) throw MarketDataException("Google Finance : HTTP ${response.code} pour $symbol")
+            // Page anti-robot : le cookie de session reçu entre-temps permet en général de passer au nouvel essai.
+            if (!isChallenge(response.body)) return response.body
+            if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MS * (attempt + 1))
+        }
+        throw MarketDataException("Google Finance : vérification anti-robot pour $symbol, réessayez plus tard")
     }
+
+    private fun isChallenge(body: String) = "/sgsync" in body && "AF_initDataCallback" !in body
 
     /**
      * Appelle le RPC [rpcId] avec les arguments JSON [args] ; renvoie sa réponse décodée,
@@ -39,6 +47,8 @@ class GoogleFinanceApi @Inject constructor(private val http: HttpClient) {
         }
 
     private companion object {
+        const val MAX_ATTEMPTS = 3
+        const val RETRY_DELAY_MS = 500L
         const val BASE = "https://www.google.com/finance"
         val HEADERS = mapOf(
             "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",

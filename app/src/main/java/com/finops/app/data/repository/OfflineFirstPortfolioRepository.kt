@@ -1,6 +1,7 @@
 package com.finops.app.data.repository
 
 import androidx.room.withTransaction
+import com.finops.app.data.local.AllocationTargetEntity
 import com.finops.app.data.local.AppDatabase
 import com.finops.app.data.local.AssetEntity
 import com.finops.app.data.local.FxRateEntity
@@ -31,6 +32,17 @@ class OfflineFirstPortfolioRepository @Inject constructor(
     private val assetDao = db.assetDao()
     private val txDao = db.transactionDao()
     private val fxDao = db.fxRateDao()
+    private val targetDao = db.allocationTargetDao()
+
+    override fun observeTargets(portfolioId: Long): Flow<Map<Long, Double>> =
+        targetDao.observe(portfolioId).map { l -> l.associate { it.assetId to it.weightPercent } }
+
+    override suspend fun saveTargets(portfolioId: Long, targets: Map<Long, Double>) {
+        db.withTransaction {
+            targetDao.clear(portfolioId)
+            targetDao.insertAll(targets.map { (assetId, w) -> AllocationTargetEntity(portfolioId, assetId, w) })
+        }
+    }
 
     override fun observePortfolios(): Flow<List<Portfolio>> =
         portfolioDao.observeAll().map { l -> l.map { it.toDomain() } }

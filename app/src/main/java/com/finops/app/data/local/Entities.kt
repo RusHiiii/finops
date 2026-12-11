@@ -89,3 +89,19 @@ data class InstrumentIsinEntity(
     val exchange: String,
     val isin: String,
 )
+
+/** Poids cible (en %) d'une ligne dans un portefeuille, pour le rééquilibrage. Ajoutée en v6. */
+@Entity(
+    tableName = "allocation_targets",
+    primaryKeys = ["portfolioId", "assetId"],
+    foreignKeys = [
+        ForeignKey(entity = PortfolioEntity::class, parentColumns = ["id"], childColumns = ["portfolioId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = AssetEntity::class, parentColumns = ["id"], childColumns = ["assetId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("assetId")],
+)
+data class AllocationTargetEntity(
+    val portfolioId: Long,
+    val assetId: Long,
+    val weightPercent: Double,
+)

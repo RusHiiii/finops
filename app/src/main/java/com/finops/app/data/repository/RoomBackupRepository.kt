@@ -1,6 +1,7 @@
 package com.finops.app.data.repository
 
 import androidx.room.withTransaction
+import com.finops.app.data.local.AllocationTargetEntity
 import com.finops.app.data.local.AppDatabase
 import com.finops.app.data.local.AssetEntity
 import com.finops.app.data.local.InstrumentIsinEntity
@@ -39,6 +40,7 @@ class RoomBackupRepository @Inject constructor(
             },
             watchlist = dao.watchlist().map { WatchlistDto(it.ticker, it.exchange, it.name, it.type?.name, it.currency, it.addedAt) },
             isins = dao.isins().map { IsinDto(it.ticker, it.exchange, it.isin) },
+            targets = dao.targets().map { TargetDto(it.portfolioId, it.assetId, it.weightPercent) },
         )
         return JSON.encodeToString(BackupDto.serializer(), backup)
     }
@@ -63,6 +65,7 @@ class RoomBackupRepository @Inject constructor(
                     WatchlistEntity(it.ticker, it.exchange, it.name, it.type?.let(AssetType::valueOf), it.currency, null, null, null, it.addedAt)
                 },
                 isins = backup.isins.map { InstrumentIsinEntity(it.ticker, it.exchange, it.isin) },
+                targets = backup.targets.map { AllocationTargetEntity(it.portfolioId, it.assetId, it.weightPercent) },
             )
         } catch (e: IllegalArgumentException) {
             throw ValidationException("Fichier de sauvegarde invalide : ${e.message}")
@@ -81,6 +84,8 @@ class RoomBackupRepository @Inject constructor(
             dao.insertTransactions(entities.transactions)
             dao.insertWatchlist(entities.watchlist)
             dao.insertIsins(entities.isins)
+            // Cibles orphelines ignorées (contraintes de clé étrangère).
+            dao.insertTargets(entities.targets.filter { it.portfolioId in portfolioIds && it.assetId in assetIds })
         }
         return BackupSummary(entities.portfolios.size, entities.transactions.size, entities.watchlist.size)
     }
@@ -94,6 +99,7 @@ class RoomBackupRepository @Inject constructor(
     }
 
     private suspend fun clearTables() {
+        dao.clearTargets()
         dao.clearTransactions()
         dao.clearPortfolios()
         dao.clearAssets()
@@ -107,6 +113,7 @@ class RoomBackupRepository @Inject constructor(
         val transactions: List<TransactionEntity>,
         val watchlist: List<WatchlistEntity>,
         val isins: List<InstrumentIsinEntity>,
+        val targets: List<AllocationTargetEntity>,
     )
 
     private companion object {
@@ -125,6 +132,7 @@ private data class BackupDto(
     val transactions: List<TransactionDto> = emptyList(),
     val watchlist: List<WatchlistDto> = emptyList(),
     val isins: List<IsinDto> = emptyList(),
+    val targets: List<TargetDto> = emptyList(),
 )
 
 @Serializable
@@ -152,3 +160,6 @@ private data class WatchlistDto(val ticker: String, val exchange: String, val na
 
 @Serializable
 private data class IsinDto(val ticker: String, val exchange: String, val isin: String)
+
+@Serializable
+private data class TargetDto(val portfolioId: Long, val assetId: Long, val weightPercent: Double)

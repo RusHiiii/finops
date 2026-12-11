@@ -42,6 +42,7 @@ import com.finops.app.ui.feature.holding.HoldingScreen
 import com.finops.app.ui.feature.news.NewsScreen
 import com.finops.app.ui.feature.instrument.InstrumentScreen
 import com.finops.app.ui.feature.portfolio.PortfolioScreen
+import com.finops.app.ui.feature.rebalance.RebalanceScreen
 import com.finops.app.ui.feature.transaction.AddTransactionScreen
 import com.finops.app.ui.feature.settings.SettingsScreen
 import com.finops.app.ui.feature.transactions.TransactionsScreen
@@ -129,6 +130,15 @@ fun FinOpsApp() {
                     onBack = { nav.popBackStack() },
                     onOpenHolding = { pid, aid -> nav.navigate(HoldingRoute(assetId = aid, portfolioId = pid)) },
                     onAddTransaction = { pid -> nav.navigate(AddTransactionRoute(portfolioId = pid)) },
+                    onRebalance = { pid -> nav.navigate(RebalanceRoute(pid)) },
+                )
+            }
+            composable<RebalanceRoute> {
+                RebalanceScreen(
+                    onBack = { nav.popBackStack() },
+                    onOrder = { pid, aid, side, qty ->
+                        nav.navigate(AddTransactionRoute(portfolioId = pid, assetId = aid, side = side.name, quantity = qty.toString()))
+                    },
                 )
             }
             composable<HoldingRoute> {

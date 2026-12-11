@@ -64,6 +64,7 @@ fun PortfolioScreen(
     onBack: () -> Unit,
     onOpenHolding: (portfolioId: Long, assetId: Long) -> Unit,
     onAddTransaction: (portfolioId: Long) -> Unit,
+    onRebalance: (portfolioId: Long) -> Unit,
     vm: PortfolioViewModel = hiltViewModel(),
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
@@ -90,6 +91,9 @@ fun PortfolioScreen(
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Options") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (d?.holdings?.isNotEmpty() == true) {
+                                DropdownMenuItem(text = { Text("Rééquilibrer") }, onClick = { menu = false; onRebalance(vm.portfolioId) })
+                            }
                             DropdownMenuItem(text = { Text("Renommer") }, onClick = { menu = false; dialog = PortfolioDialog.RENAME })
                             DropdownMenuItem(text = { Text("Supprimer") }, onClick = { menu = false; dialog = PortfolioDialog.DELETE })
                         }

@@ -8,8 +8,8 @@ import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [PortfolioEntity::class, AssetEntity::class, TransactionEntity::class, FxRateEntity::class, WatchlistEntity::class, InstrumentIsinEntity::class],
-    version = 5,
+    entities = [PortfolioEntity::class, AssetEntity::class, TransactionEntity::class, FxRateEntity::class, WatchlistEntity::class, InstrumentIsinEntity::class, AllocationTargetEntity::class],
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -21,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun watchlistDao(): WatchlistDao
     abstract fun isinDao(): IsinDao
     abstract fun backupDao(): BackupDao
+    abstract fun allocationTargetDao(): AllocationTargetDao
 
     companion object {
         private const val NAME = "finops.db"

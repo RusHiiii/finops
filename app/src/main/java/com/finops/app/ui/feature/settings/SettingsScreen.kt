@@ -67,6 +67,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -94,6 +95,9 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
     val settings by vm.settings.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val testingNotification by vm.testingNotification.collectAsStateWithLifecycle()
+    // Notification à activer une fois l'autorisation accordée.
+    var pendingNotify by remember { mutableStateOf<NotificationKind?>(null) }
     val snackbar = remember { SnackbarHostState() }
     var pendingImport by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -108,7 +112,9 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
     }
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) vm.setNotifyEarnings(true) else vm.onNotificationPermissionDenied()
+        val kind = pendingNotify
+        pendingNotify = null
+        if (!granted) vm.onNotificationPermissionDenied() else if (kind != null) vm.setNotify(kind, true)
     }
     // Activer comme désactiver le verrou exige de s'authentifier (sauf si l'appareil n'a plus de verrouillage).
     val onBiometricLock: (Boolean) -> Unit = { enabled ->
@@ -125,10 +131,15 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
             else -> vm.setBiometricLock(false)
         }
     }
-    val onNotifyEarnings: (Boolean) -> Unit = { enabled ->
+    val onNotify: (NotificationKind, Boolean) -> Unit = { kind, enabled ->
         val needsPermission = enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsPermission) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.setNotifyEarnings(enabled)
+        if (needsPermission) {
+            pendingNotify = kind
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            vm.setNotify(kind, enabled)
+        }
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -221,14 +232,25 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
             }
             item {
                 SectionCard(title = "Notifications") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Me notifier des résultats", style = MaterialTheme.typography.bodyLarge)
-                            Caption("La veille vers 18 h, pour les actions américaines de la watchlist qui publient leurs résultats (le vendredi pour le lundi).")
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Switch(checked = settings.notifyEarnings, onCheckedChange = onNotifyEarnings)
-                    }
+                    NotificationSetting(
+                        title = "Me notifier des résultats",
+                        caption = "Le jour même vers 9 h, pour les actions américaines de la watchlist qui publient leurs résultats.",
+                        checked = settings.notifyEarnings,
+                        onCheckedChange = { onNotify(NotificationKind.EARNINGS, it) },
+                        testing = testingNotification == NotificationKind.EARNINGS,
+                        testEnabled = testingNotification == null,
+                        onTest = { vm.testNotification(NotificationKind.EARNINGS) },
+                    )
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    NotificationSetting(
+                        title = "Récap hebdomadaire",
+                        caption = "Le samedi vers 10 h : performance sur 7 jours du patrimoine et de chaque portefeuille.",
+                        checked = settings.notifyWeeklyRecap,
+                        onCheckedChange = { onNotify(NotificationKind.WEEKLY_RECAP, it) },
+                        testing = testingNotification == NotificationKind.WEEKLY_RECAP,
+                        testEnabled = testingNotification == null,
+                        onTest = { vm.testNotification(NotificationKind.WEEKLY_RECAP) },
+                    )
                 }
             }
             item {
@@ -368,5 +390,28 @@ private fun AboutCard() {
             "Données fournies à titre indicatif, sans garantie d'exactitude ni de mise à jour en temps réel. " +
                 "FinOps ne constitue pas un conseil en investissement."
         )
+    }
+}
+
+@Composable
+private fun NotificationSetting(
+    title: String,
+    caption: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    testing: Boolean,
+    testEnabled: Boolean,
+    onTest: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Caption(caption)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+    TextButton(onClick = onTest, enabled = testEnabled) {
+        Text(if (testing) "Test en cours…" else "Tester maintenant")
     }
 }

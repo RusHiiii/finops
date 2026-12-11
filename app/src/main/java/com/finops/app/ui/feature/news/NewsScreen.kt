@@ -148,7 +148,7 @@ private fun EarningsTab(
         items.isEmpty() -> ScrollableMessage {
             MessageBox(
                 title = "Aucune publication prévue",
-                message = "Aucune de vos actions américaines ne publie ses résultats dans les 5 prochaines semaines.",
+                message = "Aucune de vos actions américaines ne publie ses résultats dans les 15 prochains jours.",
                 icon = Icons.Outlined.CalendarMonth,
             )
         }

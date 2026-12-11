@@ -143,6 +143,20 @@ interface EarningsRepository {
 
 /** Planification du rappel quotidien des publications de résultats (tâche de fond). */
 interface EarningsReminderScheduler {
+    /** (Re)programme le rappel, en recalculant la prochaine échéance. */
     fun schedule()
+    /** Programme le rappel s'il ne l'est pas déjà (au démarrage). */
+    fun ensureScheduled()
     fun cancel()
+    /** Exécute le rappel tout de suite (test) et renvoie un compte-rendu. */
+    suspend fun runNow(): String
+}
+
+/** Planification du récapitulatif hebdomadaire des portefeuilles (tâche de fond). */
+interface WeeklyRecapScheduler {
+    fun schedule()
+    fun ensureScheduled()
+    fun cancel()
+    /** Envoie le récap tout de suite (test) et renvoie un compte-rendu. */
+    suspend fun runNow(): String
 }

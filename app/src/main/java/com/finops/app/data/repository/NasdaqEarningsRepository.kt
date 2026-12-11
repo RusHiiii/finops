@@ -49,6 +49,7 @@ class NasdaqEarningsRepository @Inject constructor(
 
     private companion object {
         const val TTL = 6 * 60 * 60_000L
-        const val PARALLEL_REQUESTS = 6
+        // Nasdaq met ~9 s à répondre à chaque requête, mais les sert en parallèle : tout lancer d'un coup (~30 jours ouvrés).
+        const val PARALLEL_REQUESTS = 32
     }
 }

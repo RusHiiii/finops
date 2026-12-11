@@ -145,3 +145,51 @@ class GetPortfolioHistoryUseCase @Inject constructor(
         }
     }
 }
+
+/** Performance des 7 derniers jours, au total et par portefeuille (montants en euros, hors apports). */
+data class WeeklyRecap(
+    val total: Performance?,
+    val totalValueEur: Double?,
+    val portfolios: List<Pair<String, Performance>>,
+)
+
+class GetWeeklyRecapUseCase @Inject constructor(
+    private val portfolios: PortfolioRepository,
+    private val market: MarketRepository,
+    private val clock: Clock,
+    @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
+) {
+    suspend operator fun invoke(): WeeklyRecap = coroutineScope {
+        val list = portfolios.observePortfolios().first()
+        val transactions = portfolios.observeTransactions().first()
+        val heldIds = transactions.map { it.assetId }.toSet()
+        val assets = portfolios.getAssets().filter { it.id in heldIds }
+        val fx = portfolios.observeUsdToEur().first()
+        val results = assets.map { a -> async { a.id to runSuspendCatching { market.history(a.symbol, ChartRange.ONE_MONTH) } } }.awaitAll()
+        // Tout a échoué (réseau) : pas de récap plutôt qu'un récap faux.
+        if (results.isNotEmpty() && results.all { it.second.isFailure }) throw results.first().second.exceptionOrNull()!!
+        val histories = results.associate { (id, r) -> id to r.getOrDefault(emptyList()) }
+        val cutoff = clock.millis() - WEEK_MS
+        withContext(dispatcher) {
+            fun perf(txs: List<com.finops.app.domain.model.Transaction>): Pair<Performance?, Double?> {
+                val ids = txs.map { it.assetId }.toSet()
+                val points = PortfolioHistoryCalculator.compute(assets.filter { it.id in ids }, txs, histories, fx, clock.zone)
+                // Départ : dernier point connu il y a 7 jours (clôture de la semaine précédente).
+                val start = points.indexOfLast { it.epochMillis <= cutoff }.coerceAtLeast(0)
+                val week = points.drop(start)
+                return PerformanceCalculator.ofPortfolio(week) to week.lastOrNull()?.valueEur
+            }
+            val (total, value) = perf(transactions)
+            val byPortfolio = transactions.groupBy { it.portfolioId }
+            WeeklyRecap(
+                total = total,
+                totalValueEur = value,
+                portfolios = list.mapNotNull { p -> byPortfolio[p.id]?.let { perf(it).first }?.let { p.name to it } },
+            )
+        }
+    }
+
+    private companion object {
+        const val WEEK_MS = 7 * 24 * 60 * 60_000L
+    }
+}

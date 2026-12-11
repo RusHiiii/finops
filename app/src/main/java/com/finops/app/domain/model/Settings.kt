@@ -17,8 +17,10 @@ data class AppSettings(
     val currencies: Set<CurrencyCode> = CurrencyCode.entries.toSet(),
     /** Devise dans laquelle tous les montants sont affichés (conversion au taux courant). */
     val displayCurrency: CurrencyCode = CurrencyCode.EUR,
-    /** Notification la veille des publications de résultats des actions de la watchlist. */
+    /** Notification le jour des publications de résultats des actions de la watchlist. */
     val notifyEarnings: Boolean = false,
+    /** Récapitulatif hebdomadaire des performances des portefeuilles. */
+    val notifyWeeklyRecap: Boolean = false,
     /** Déverrouillage par biométrie (ou code de l'appareil) à l'ouverture de l'app. */
     val biometricLock: Boolean = false,
 )

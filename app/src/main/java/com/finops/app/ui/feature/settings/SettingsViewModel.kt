@@ -13,6 +13,9 @@ import com.finops.app.domain.usecase.ExportDataUseCase
 import com.finops.app.domain.usecase.ImportDataUseCase
 import com.finops.app.domain.usecase.ObserveSettingsUseCase
 import com.finops.app.domain.usecase.SetEarningsNotificationsUseCase
+import com.finops.app.domain.usecase.TestEarningsReminderUseCase
+import com.finops.app.domain.usecase.SetWeeklyRecapNotificationsUseCase
+import com.finops.app.domain.usecase.TestWeeklyRecapUseCase
 import com.finops.app.ui.common.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +37,9 @@ class SettingsViewModel @Inject constructor(
     private val importData: ImportDataUseCase,
     private val deleteAllData: DeleteAllDataUseCase,
     private val setEarningsNotifications: SetEarningsNotificationsUseCase,
+    private val testEarningsReminder: TestEarningsReminderUseCase,
+    private val setWeeklyRecapNotifications: SetWeeklyRecapNotificationsUseCase,
+    private val testWeeklyRecap: TestWeeklyRecapUseCase,
     private val clock: Clock,
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> =
@@ -89,8 +95,31 @@ class SettingsViewModel @Inject constructor(
         error?.let { _message.value = it }
     }
 
-    fun setNotifyEarnings(enabled: Boolean) {
-        viewModelScope.launch { setEarningsNotifications(enabled) }
+    /** Test de notification en cours (un seul à la fois). */
+    private val _testingNotification = MutableStateFlow<NotificationKind?>(null)
+    val testingNotification: StateFlow<NotificationKind?> = _testingNotification.asStateFlow()
+
+    fun testNotification(kind: NotificationKind) {
+        if (_testingNotification.value != null) return
+        viewModelScope.launch {
+            _testingNotification.value = kind
+            _message.value = runSuspendCatching {
+                when (kind) {
+                    NotificationKind.EARNINGS -> testEarningsReminder()
+                    NotificationKind.WEEKLY_RECAP -> testWeeklyRecap()
+                }
+            }.getOrElse { it.userMessage() }
+            _testingNotification.value = null
+        }
+    }
+
+    fun setNotify(kind: NotificationKind, enabled: Boolean) {
+        viewModelScope.launch {
+            when (kind) {
+                NotificationKind.EARNINGS -> setEarningsNotifications(enabled)
+                NotificationKind.WEEKLY_RECAP -> setWeeklyRecapNotifications(enabled)
+            }
+        }
     }
 
     /** Autorisation de notifier refusée par l'utilisateur. */
@@ -110,3 +139,5 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { updateSettings(transform) }
     }
 }
+
+enum class NotificationKind { EARNINGS, WEEKLY_RECAP }

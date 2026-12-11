@@ -7,6 +7,7 @@ import com.finops.app.data.local.AppDatabase
 import com.finops.app.data.local.ContentResolverDocumentStorage
 import com.finops.app.data.remote.HttpClient
 import com.finops.app.data.work.WorkManagerEarningsReminderScheduler
+import com.finops.app.data.work.WorkManagerWeeklyRecapScheduler
 import com.finops.app.data.remote.UrlConnectionHttpClient
 import com.finops.app.data.repository.GoogleFinanceMarketRepository
 import com.finops.app.data.repository.GoogleNewsRepository
@@ -21,6 +22,7 @@ import com.finops.app.domain.repository.BackupRepository
 import com.finops.app.domain.repository.DocumentStorage
 import com.finops.app.domain.repository.EarningsRepository
 import com.finops.app.domain.repository.EarningsReminderScheduler
+import com.finops.app.domain.repository.WeeklyRecapScheduler
 import com.finops.app.domain.repository.NewsRepository
 import com.finops.app.domain.repository.FundRepository
 import com.finops.app.domain.repository.IsinRepository
@@ -97,4 +99,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun earningsReminderScheduler(impl: WorkManagerEarningsReminderScheduler): EarningsReminderScheduler
+
+    @Binds
+    abstract fun weeklyRecapScheduler(impl: WorkManagerWeeklyRecapScheduler): WeeklyRecapScheduler
 }

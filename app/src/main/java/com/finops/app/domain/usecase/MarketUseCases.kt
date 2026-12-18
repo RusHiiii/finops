@@ -3,6 +3,7 @@ package com.finops.app.domain.usecase
 import com.finops.app.common.DefaultDispatcher
 import com.finops.app.domain.calculator.Performance
 import com.finops.app.domain.calculator.PerformanceCalculator
+import com.finops.app.domain.calculator.PortfolioCalculator
 import com.finops.app.domain.calculator.PortfolioHistoryCalculator
 import com.finops.app.domain.model.ChartRange
 import com.finops.app.domain.model.CurrencyCode
@@ -25,15 +26,18 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.Clock
+import java.time.Period
 import javax.inject.Inject
 
-data class RefreshResult(val failures: List<String>) {
+/** [skipped] : cours déjà à jour, aucun appel réseau. */
+data class RefreshResult(val failures: List<String>, val skipped: Boolean = false) {
     val isSuccess: Boolean get() = failures.isEmpty()
 }
 
 /**
- * Met à jour le cours des actifs détenus et des instruments suivis (une requête par symbole),
- * ainsi que le taux USD/EUR. Ne lève pas : les échecs sont listés.
+ * Met à jour le cours des actifs détenus et des instruments suivis (une requête groupée),
+ * ainsi que le taux USD/EUR. Ignoré si tous les cours datent de moins de [MIN_INTERVAL_MS],
+ * pour ménager Yahoo Finance. Ne lève pas : les échecs sont listés.
  */
 class RefreshQuotesUseCase @Inject constructor(
     private val portfolios: PortfolioRepository,
@@ -45,15 +49,24 @@ class RefreshQuotesUseCase @Inject constructor(
         val now = clock.millis()
         val assets = portfolios.getAssets()
         val watched = watchlist.getWatchlist()
+        if (isFresh(assets.map { it.lastPriceAt } + watched.map { it.lastPriceAt }, now)) return@coroutineScope RefreshResult(emptyList(), skipped = true)
         val symbols = (assets.map { it.symbol } + watched.map { it.symbol }).distinct()
-        val quotes = symbols.map { s -> async { s to runSuspendCatching { market.quote(s) } } }
+        val quotes = async { runSuspendCatching { if (symbols.isEmpty()) emptyMap() else market.quotes(symbols) } }
         val fx = async { runSuspendCatching { market.fxRate(CurrencyCode.USD, CurrencyCode.EUR) } }
-        val bySymbol = quotes.awaitAll().toMap()
-        val failures = bySymbol.filterValues { it.isFailure }.keys.map { it.toString() }.toMutableList()
-        for (a in assets) bySymbol[a.symbol]?.getOrNull()?.let { portfolios.updateQuote(a.id, it.price, it.previousClose, now) }
-        for (w in watched) bySymbol[w.symbol]?.getOrNull()?.let { watchlist.updateQuote(w.symbol, it.price, it.previousClose, now) }
+        val bySymbol = quotes.await().getOrDefault(emptyMap())
+        val failures = symbols.filter { it !in bySymbol }.map { it.toString() }.toMutableList()
+        for (a in assets) bySymbol[a.symbol]?.let { portfolios.updateQuote(a.id, it.price, it.previousClose, now) }
+        for (w in watched) bySymbol[w.symbol]?.let { watchlist.updateQuote(w.symbol, it.price, it.previousClose, now) }
         fx.await().onSuccess { portfolios.updateUsdToEur(it, now) }.onFailure { failures += "USD/EUR" }
         RefreshResult(failures)
+    }
+
+    companion object {
+        const val MIN_INTERVAL_MS = 5 * 60_000L
+
+        /** Vrai si au moins un cours existe et qu'aucun (ou aucun manquant) n'a plus de [MIN_INTERVAL_MS]. */
+        fun isFresh(lastPriceAt: List<Long?>, now: Long): Boolean =
+            lastPriceAt.isNotEmpty() && lastPriceAt.all { it != null && now - it < MIN_INTERVAL_MS }
     }
 }
 
@@ -111,16 +124,29 @@ class GetPriceHistoryUseCase @Inject constructor(private val market: MarketRepos
     suspend operator fun invoke(symbol: Symbol, range: ChartRange): List<PricePoint> = market.history(symbol, range)
 }
 
-/** Performance de l'instrument sur chaque période ; période absente si l'historique est indisponible. */
+/**
+ * Performance de l'instrument sur chaque période ; période absente si l'historique est indisponible.
+ * 4 historiques au lieu de 8, tous partagés avec le reste de la fiche :
+ * 1J (graphique par défaut), 1A quotidien (5J, 1M, 6M, YTD, 1A), 5A (risques) et MAX.
+ */
 class GetPerformancesUseCase @Inject constructor(private val market: MarketRepository) {
     suspend operator fun invoke(symbol: Symbol, previousClose: Double?): Map<ChartRange, Performance> = coroutineScope {
-        ChartRange.entries.map { range ->
-            async {
-                val points = runSuspendCatching { market.history(symbol, range) }.getOrNull().orEmpty()
-                val reference = if (range == ChartRange.ONE_DAY) previousClose else null
-                PerformanceCalculator.ofPrices(points, reference)?.let { range to it }
-            }
-        }.awaitAll().filterNotNull().toMap()
+        fun load(range: ChartRange) = async { runSuspendCatching { market.history(symbol, range) }.getOrNull().orEmpty() }
+        val day = load(ChartRange.ONE_DAY)
+        val year = load(ChartRange.ONE_YEAR)
+        val fiveYears = load(ChartRange.FIVE_YEARS)
+        val max = load(ChartRange.MAX)
+        val daily = year.await()
+        mapOf(
+            ChartRange.ONE_DAY to PerformanceCalculator.ofPrices(day.await(), previousClose),
+            ChartRange.FIVE_DAYS to PerformanceCalculator.sessions(daily, 5),
+            ChartRange.ONE_MONTH to PerformanceCalculator.since(daily, Period.ofMonths(1)),
+            ChartRange.SIX_MONTHS to PerformanceCalculator.since(daily, Period.ofMonths(6)),
+            ChartRange.YEAR_TO_DATE to PerformanceCalculator.yearToDate(daily),
+            ChartRange.ONE_YEAR to PerformanceCalculator.since(daily, Period.ofYears(1)),
+            ChartRange.FIVE_YEARS to PerformanceCalculator.ofPrices(fiveYears.await()),
+            ChartRange.MAX to PerformanceCalculator.ofPrices(max.await()),
+        ).mapNotNull { (range, perf) -> perf?.let { range to it } }.toMap()
     }
 }
 
@@ -147,11 +173,19 @@ class GetPortfolioHistoryUseCase @Inject constructor(
 }
 
 /** Performance des 7 derniers jours, au total et par portefeuille (montants en euros, hors apports). */
+/**
+ * Récap hebdomadaire. [total] / [PortfolioRecap.week] : performance des 7 derniers jours (hors apports) ;
+ * [overall] / [PortfolioRecap.overall] : plus-value latente globale (valeur − coût d'achat des positions détenues,
+ * comme sur l'accueil), null si un taux de change manque.
+ */
 data class WeeklyRecap(
     val total: Performance?,
     val totalValueEur: Double?,
-    val portfolios: List<Pair<String, Performance>>,
+    val overall: Performance?,
+    val portfolios: List<PortfolioRecap>,
 )
+
+data class PortfolioRecap(val name: String, val week: Performance, val overall: Performance?)
 
 class GetWeeklyRecapUseCase @Inject constructor(
     private val portfolios: PortfolioRepository,
@@ -171,20 +205,30 @@ class GetWeeklyRecapUseCase @Inject constructor(
         val histories = results.associate { (id, r) -> id to r.getOrDefault(emptyList()) }
         val cutoff = clock.millis() - WEEK_MS
         withContext(dispatcher) {
-            fun perf(txs: List<com.finops.app.domain.model.Transaction>): Pair<Performance?, Double?> {
+            fun perf(txs: List<com.finops.app.domain.model.Transaction>): Triple<Performance?, Double?, Performance?> {
                 val ids = txs.map { it.assetId }.toSet()
-                val points = PortfolioHistoryCalculator.compute(assets.filter { it.id in ids }, txs, histories, fx, clock.zone)
+                val held = assets.filter { it.id in ids }
+                val points = PortfolioHistoryCalculator.compute(held, txs, histories, fx, clock.zone)
                 // Départ : dernier point connu il y a 7 jours (clôture de la semaine précédente).
                 val start = points.indexOfLast { it.epochMillis <= cutoff }.coerceAtLeast(0)
                 val week = points.drop(start)
-                return PerformanceCalculator.ofPortfolio(week) to week.lastOrNull()?.valueEur
+                val value = week.lastOrNull()?.valueEur
+                // Coût d'achat des positions détenues (indépendant des cours) ; valeur tirée de l'historique, plus frais que les cours en base.
+                val cost = PortfolioCalculator.summary(PortfolioCalculator.holdings(held, txs), fx)
+                val overall = value?.takeIf { !cost.missingFx && cost.totalCostEur > 0 }
+                    ?.let { PerformanceCalculator.between(cost.totalCostEur, it) }
+                return Triple(PerformanceCalculator.ofPortfolio(week), value, overall)
             }
-            val (total, value) = perf(transactions)
+            val (total, value, overall) = perf(transactions)
             val byPortfolio = transactions.groupBy { it.portfolioId }
             WeeklyRecap(
                 total = total,
                 totalValueEur = value,
-                portfolios = list.mapNotNull { p -> byPortfolio[p.id]?.let { perf(it).first }?.let { p.name to it } },
+                overall = overall,
+                portfolios = list.mapNotNull { p ->
+                    val (week, _, pOverall) = perf(byPortfolio[p.id] ?: return@mapNotNull null)
+                    week?.let { PortfolioRecap(p.name, it, pOverall) }
+                },
             )
         }
     }

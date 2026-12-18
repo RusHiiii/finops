@@ -1,8 +1,8 @@
 package com.finops.app.domain.model
 
-/** Identifiant Google Finance : `TICKER:PLACE` (ex. CW8:EPA, AAPL:NASDAQ). */
+/** Identifiant d'instrument : `TICKER:PLACE`, codes de place Google Finance (ex. CW8:EPA, AAPL:NASDAQ). */
 data class Symbol(val ticker: String, val exchange: String) {
-    /** Format technique Google Finance (`TICKER:PLACE`), utilisé pour les appels et les clés. */
+    /** Format technique (`TICKER:PLACE`), utilisé pour les clés ; converti par [YahooSymbols] pour les appels. */
     override fun toString() = "$ticker:$exchange"
 
     /** Format d'affichage, place puis ticker : `NASDAQ:NVDA`. */
@@ -17,16 +17,16 @@ data class Symbol(val ticker: String, val exchange: String) {
     }
 }
 
-/** Périodes proposées par Google Finance ; [googleWindow] = code de fenêtre de l'API. */
-enum class ChartRange(val label: String, val googleWindow: Int) {
-    ONE_DAY("1J", 1),
-    FIVE_DAYS("5J", 2),
-    ONE_MONTH("1M", 3),
-    SIX_MONTHS("6M", 4),
-    YEAR_TO_DATE("YTD", 5),
-    ONE_YEAR("1A", 6),
-    FIVE_YEARS("5A", 7),
-    MAX("MAX", 8),
+/** Périodes des historiques ; [yahooRange] / [yahooInterval] = paramètres `range` / `interval` de Yahoo Finance. */
+enum class ChartRange(val label: String, val yahooRange: String, val yahooInterval: String) {
+    ONE_DAY("1J", "1d", "5m"),
+    FIVE_DAYS("5J", "5d", "15m"),
+    ONE_MONTH("1M", "1mo", "1d"),
+    SIX_MONTHS("6M", "6mo", "1d"),
+    YEAR_TO_DATE("YTD", "ytd", "1d"),
+    ONE_YEAR("1A", "1y", "1d"),
+    FIVE_YEARS("5A", "5y", "1wk"),
+    MAX("MAX", "max", "1mo"),
 }
 
 data class PricePoint(val epochMillis: Long, val price: Double)

@@ -22,8 +22,8 @@ interface HttpClient {
 }
 
 /**
- * Les cookies reçus sont conservés (en mémoire) et renvoyés : sans le cookie de session de Google (NID),
- * Google Finance répond régulièrement par une page anti-robot au lieu de la cotation.
+ * Les cookies reçus sont conservés (en mémoire) et renvoyés : Yahoo Finance lie son jeton « crumb »
+ * au cookie de session `A3`.
  */
 @Singleton
 class UrlConnectionHttpClient @Inject constructor(

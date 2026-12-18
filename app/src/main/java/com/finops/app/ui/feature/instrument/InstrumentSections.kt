@@ -167,7 +167,7 @@ fun RiskCard(risk: RiskOverview?, loading: Boolean) {
             else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 risk.indicator?.let { RiskScale(it) }
                 Caption(
-                    if (risk.indicatorEstimated) "Indicateur estimé à partir de la volatilité (barème européen SRRI), mesures calculées sur l'historique Google Finance."
+                    if (risk.indicatorEstimated) "Indicateur estimé à partir de la volatilité (barème européen SRRI), mesures calculées sur l'historique Yahoo Finance."
                     else "Indicateur synthétique de risque (SRI) du document d'informations clés. Source : justETF."
                 )
                 RiskTable(risk)

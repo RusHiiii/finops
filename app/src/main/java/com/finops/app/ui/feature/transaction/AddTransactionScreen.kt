@@ -232,10 +232,10 @@ private fun AssetFields(f: TransactionForm, vm: AddTransactionViewModel) {
             )
             IconButton(onClick = vm::lookup, enabled = !f.lookingUp) {
                 if (f.lookingUp) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Search, contentDescription = "Compléter depuis Google Finance")
+                else Icon(Icons.Default.Search, contentDescription = "Compléter depuis Yahoo Finance")
             }
         }
-        Caption("Places Google Finance : EPA (Paris), AMS, ETR, NASDAQ, NYSE, NYSEARCA…")
+        Caption("Places : EPA (Paris), AMS, ETR, NASDAQ, NYSE, NYSEARCA…")
         OutlinedTextField(
             value = f.name,
             onValueChange = { v -> vm.edit { copy(name = v) } },

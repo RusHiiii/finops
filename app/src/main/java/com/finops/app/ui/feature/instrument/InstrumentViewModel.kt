@@ -187,7 +187,7 @@ class InstrumentViewModel @Inject constructor(
                             loading = false,
                             snapshot = s,
                             fetchedAt = clock.millis(),
-                            error = if (s == null) "Instrument introuvable sur Google Finance" else null,
+                            error = if (s == null) "Instrument introuvable sur Yahoo Finance" else null,
                         )
                     }
                     if (s != null) {

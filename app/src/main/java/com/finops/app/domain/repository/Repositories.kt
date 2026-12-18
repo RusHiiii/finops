@@ -68,9 +68,12 @@ interface PortfolioRepository {
     suspend fun saveTargets(portfolioId: Long, targets: Map<Long, Double>)
 }
 
-/** Données de marché distantes (Google Finance). Toutes les méthodes lèvent [com.finops.app.domain.model.MarketDataException]. */
+/** Données de marché distantes (Yahoo Finance). Toutes les méthodes lèvent [com.finops.app.domain.model.MarketDataException]. */
 interface MarketRepository {
     suspend fun quote(symbol: Symbol): InstrumentQuote
+
+    /** Cours de plusieurs symboles en une fois ; un symbole absent du résultat est introuvable. */
+    suspend fun quotes(symbols: List<Symbol>): Map<Symbol, InstrumentQuote>
 
     /** null si le symbole n'existe pas. */
     suspend fun snapshot(symbol: Symbol): InstrumentSnapshot?

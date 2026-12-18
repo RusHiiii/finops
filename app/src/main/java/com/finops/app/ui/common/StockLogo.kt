@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.finops.app.domain.model.AssetType
 import com.finops.app.domain.model.Symbol
+import com.finops.app.domain.model.YahooSymbols
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,19 +23,11 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** Suffixe de place façon Yahoo attendu par Financial Modeling Prep (place US : aucun). */
-private val EXCHANGE_SUFFIX = mapOf(
-    "EPA" to ".PA", "AMS" to ".AS", "ETR" to ".DE", "FRA" to ".F", "EBR" to ".BR", "ELI" to ".LS",
-    "BIT" to ".MI", "BME" to ".MC", "SWX" to ".SW", "LON" to ".L", "TSE" to ".TO", "STO" to ".ST",
-    "CPH" to ".CO", "HEL" to ".HE", "VIE" to ".VI",
-)
-private val US_EXCHANGES = setOf("NASDAQ", "NYSE", "NYSEARCA", "NYSEAMERICAN", "BATS", "OTCMKTS")
-
-/** URL du logo d'une action (Financial Modeling Prep, public) ; null pour un ETF, un type inconnu ou une place non gérée. */
+/** URL du logo d'une action (Financial Modeling Prep, symboles façon Yahoo) ; null pour un ETF, un type inconnu ou une place non gérée. */
 fun stockLogoUrl(symbol: Symbol, type: AssetType?): String? {
     if (type != AssetType.STOCK) return null
-    val suffix = if (symbol.exchange in US_EXCHANGES) "" else EXCHANGE_SUFFIX[symbol.exchange] ?: return null
-    return "https://financialmodelingprep.com/image-stock/${symbol.ticker.replace('.', '-')}$suffix.png"
+    val yahoo = YahooSymbols.toYahoo(symbol.copy(ticker = symbol.ticker.replace('.', '-'))) ?: return null
+    return "https://financialmodelingprep.com/image-stock/$yahoo.png"
 }
 
 /**

@@ -117,18 +117,22 @@ class WeeklyRecapWorker @AssistedInject constructor(
 
 object WeeklyRecapNotifications {
     private val CHANNEL = NotificationChannelSpec(
-        "weekly_recap", "Récap hebdomadaire", "Performance de la semaine écoulée de vos portefeuilles",
+        "weekly_recap", "Récap hebdomadaire", "Performance de la semaine écoulée et plus-value globale de vos portefeuilles",
     )
     private const val NOTIFICATION_ID = 2001
 
     fun show(context: Context, recap: WeeklyRecap, total: Performance, money: MoneyDisplay): Boolean {
         fun line(p: Performance) = "${p.percent.formatSignedPercent()} (${money.formatSigned(p.absolute, "EUR")})"
         val value = recap.totalValueEur?.let { " · ${money.format(it, "EUR", 0)}" }.orEmpty()
-        val lines = recap.portfolios.map { (name, p) -> "$name : ${line(p)}" }
+        val overall = recap.overall?.let { " · global ${line(it)}" }.orEmpty()
+        // Dépliée, l'en-tête est tronqué : la plus-value globale du patrimoine ouvre le détail.
+        val lines = listOfNotNull(recap.overall?.let { "Global : ${line(it)}" }) + recap.portfolios.map { r ->
+            "${r.name} : ${line(r.week)}" + r.overall?.let { " · global ${it.percent.formatSignedPercent()}" }.orEmpty()
+        }
         return AppNotifications.post(
             context, CHANNEL, NOTIFICATION_ID,
             title = "Semaine : ${line(total)}",
-            text = "Patrimoine$value",
+            text = "Patrimoine$value$overall",
             lines = lines,
             summary = "Patrimoine$value",
         )

@@ -175,7 +175,7 @@ class AddTransactionViewModel @Inject constructor(
 
     fun edit(transform: TransactionForm.() -> TransactionForm) = _form.update { it.transform().copy(error = null) }
 
-    /** Complète nom, type, devise et cours depuis Google Finance à partir du ticker et de la place. */
+    /** Complète nom, type, devise et cours depuis Yahoo Finance à partir du ticker et de la place. */
     fun lookup() {
         val f = _form.value
         val symbol = Symbol.parse("${f.ticker}:${f.exchange}") ?: run {
@@ -189,7 +189,7 @@ class AddTransactionViewModel @Inject constructor(
                     val ccy = s?.quote?.currencyCode
                     _form.update {
                         when {
-                            s == null -> it.copy(lookingUp = false, error = "${symbol.display} introuvable sur Google Finance")
+                            s == null -> it.copy(lookingUp = false, error = "${symbol.display} introuvable sur Yahoo Finance")
                             ccy == null -> it.copy(lookingUp = false, error = "Devise ${s.quote.currency} non gérée (EUR / USD uniquement)")
                             else -> it.copy(
                                 lookingUp = false,

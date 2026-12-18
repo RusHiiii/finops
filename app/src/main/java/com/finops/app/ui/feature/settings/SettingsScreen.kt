@@ -244,7 +244,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     NotificationSetting(
                         title = "Récap hebdomadaire",
-                        caption = "Le samedi vers 10 h : performance sur 7 jours du patrimoine et de chaque portefeuille.",
+                        caption = "Le samedi vers 10 h : performance sur 7 jours et plus-value globale, du patrimoine et de chaque portefeuille.",
                         checked = settings.notifyWeeklyRecap,
                         onCheckedChange = { onNotify(NotificationKind.WEEKLY_RECAP, it) },
                         testing = testingNotification == NotificationKind.WEEKLY_RECAP,
@@ -382,7 +382,7 @@ private fun AboutCard() {
         Spacer(Modifier.height(12.dp))
         version?.let { KeyValueRow("Version", it) }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        KeyValueRow("Cours et historiques", "Google Finance")
+        KeyValueRow("Cours et historiques", "Yahoo Finance")
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         KeyValueRow("Fiches des ETF", "justETF")
         Spacer(Modifier.height(8.dp))

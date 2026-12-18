@@ -43,7 +43,7 @@ object InstrumentLabels {
     private const val SECTOR_FUND_THRESHOLD = 50.0
 
     /**
-     * Action : secteur Google. ETF : secteur dominant s'il pèse plus de 50 % du fonds
+     * Action : secteur Yahoo Finance. ETF : secteur dominant s'il pèse plus de 50 % du fonds
      * (ETF sectoriel), sinon « Multi-secteurs » ; inconnu sans fiche justETF.
      */
     private fun sector(snapshot: InstrumentSnapshot, fund: FundProfile?): String? =

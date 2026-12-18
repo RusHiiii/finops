@@ -10,7 +10,7 @@ enum class TransactionSide { BUY, SELL }
 
 data class Portfolio(val id: Long = 0, val name: String)
 
-/** Instrument coté. [symbol] = couple ticker / place Google Finance (EPA, NASDAQ, NYSEARCA…). */
+/** Instrument coté. [symbol] = couple ticker / place, codes Google Finance (EPA, NASDAQ, NYSEARCA…). */
 data class Asset(
     val id: Long = 0,
     val symbol: Symbol,

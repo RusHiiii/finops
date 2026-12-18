@@ -2,7 +2,7 @@ package com.finops.app.domain.calculator
 
 /**
  * Libellés communs de secteurs et de pays, alignés sur ceux de justETF (français) pour pouvoir
- * additionner l'exposition des actions (Google, en anglais / ISO) et celle des ETF (justETF).
+ * additionner l'exposition des actions (Yahoo Finance, en anglais / ISO) et celle des ETF (justETF).
  */
 object Classification {
     const val OTHER = "Autre"
@@ -12,14 +12,18 @@ object Classification {
         "Information Technology" to "Technologie",
         "Technology" to "Technologie",
         "Financials" to "Finance",
+        "Financial Services" to "Finance",
         "Industrials" to "Industrie",
         "Health Care" to "Soins de santé",
         "Healthcare" to "Soins de santé",
         "Consumer Discretionary" to "Biens de consommation cycliques",
+        "Consumer Cyclical" to "Biens de consommation cycliques",
         "Consumer Staples" to "Biens de consommation non cycliques",
+        "Consumer Defensive" to "Biens de consommation non cycliques",
         "Communication Services" to "Télécommunication",
         "Energy" to "Énergie",
         "Materials" to "Matériaux non énergétiques",
+        "Basic Materials" to "Matériaux non énergétiques",
         "Utilities" to "Fournisseur",
         "Real Estate" to "Immobilier",
     )
@@ -32,7 +36,7 @@ object Classification {
         "FI" to "Finlande", "NO" to "Norvège", "PT" to "Portugal", "AT" to "Autriche", "BR" to "Brésil",
     )
 
-    /** Secteur Google (anglais) → libellé commun ; inconnu = tel quel. */
+    /** Secteur Yahoo / GICS (anglais) → libellé commun ; inconnu = tel quel. */
     fun sector(google: String?): String = google?.let { SECTORS[it] ?: it } ?: UNCLASSIFIED
 
     /** Code pays ISO → libellé commun ; inconnu = code tel quel. */

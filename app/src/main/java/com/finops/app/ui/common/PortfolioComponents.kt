@@ -217,7 +217,7 @@ fun AllocationCard(allocation: Allocation, holdings: List<Holding>) {
 
 /**
  * Exposition économique par secteur ou par pays, calculée par transparence
- * (composition des ETF via justETF, secteur / pays Google pour les actions).
+ * (composition des ETF via justETF, secteur / pays Yahoo Finance pour les actions).
  */
 @Composable
 fun ExposureCard(exposure: ExposureState) {

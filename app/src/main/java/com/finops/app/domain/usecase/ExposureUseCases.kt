@@ -34,7 +34,7 @@ data class Exposure(
 
 /**
  * Répartition sectorielle et géographique d'un portefeuille ([portfolioId] null = patrimoine).
- * Action : secteur et pays Google Finance. ETF : composition justETF (ISIN requis), le reste en « Autre ».
+ * Action : secteur et pays Yahoo Finance. ETF : composition justETF (ISIN requis), le reste en « Autre ».
  * Ce qui ne peut pas être classé est regroupé en « Non classé ».
  */
 class GetExposureUseCase @Inject constructor(

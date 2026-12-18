@@ -44,7 +44,7 @@ class LinkIsinUseCase @Inject constructor(private val repository: IsinRepository
 
 /**
  * Assemble les informations complémentaires. ETF avec ISIN : fiche et risques justETF ;
- * sinon (ou à défaut), risques calculés sur l'historique Google Finance et indicateur estimé.
+ * sinon (ou à défaut), risques calculés sur l'historique Yahoo Finance et indicateur estimé.
  */
 class GetInstrumentInsightsUseCase @Inject constructor(
     private val funds: FundRepository,

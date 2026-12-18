@@ -65,7 +65,7 @@ data class FundProfile(
 /** Ligne de composition : nom et poids en %. */
 data class Weighting(val name: String, val weightPercent: Double)
 
-/** Données d'entreprise (actions) fournies par Google Finance. */
+/** Données d'entreprise (actions) fournies par Yahoo Finance. */
 data class CompanyInfo(
     val sector: String?,
     val industry: String?,

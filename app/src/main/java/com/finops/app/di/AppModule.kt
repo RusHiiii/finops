@@ -9,7 +9,7 @@ import com.finops.app.data.remote.HttpClient
 import com.finops.app.data.work.WorkManagerEarningsReminderScheduler
 import com.finops.app.data.work.WorkManagerWeeklyRecapScheduler
 import com.finops.app.data.remote.UrlConnectionHttpClient
-import com.finops.app.data.repository.GoogleFinanceMarketRepository
+import com.finops.app.data.repository.YahooFinanceMarketRepository
 import com.finops.app.data.repository.GoogleNewsRepository
 import com.finops.app.data.repository.NasdaqEarningsRepository
 import com.finops.app.data.repository.JustEtfFundRepository
@@ -71,7 +71,7 @@ abstract class DataModule {
     abstract fun portfolioRepository(impl: OfflineFirstPortfolioRepository): PortfolioRepository
 
     @Binds
-    abstract fun marketRepository(impl: GoogleFinanceMarketRepository): MarketRepository
+    abstract fun marketRepository(impl: YahooFinanceMarketRepository): MarketRepository
 
     @Binds
     abstract fun watchlistRepository(impl: RoomWatchlistRepository): WatchlistRepository

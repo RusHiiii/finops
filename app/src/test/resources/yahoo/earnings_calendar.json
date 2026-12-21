@@ -1,0 +1,18 @@
+{"finance":{"result":[{"total":5,"documents":[{"columns":[
+{"id":"ticker","label":"Symbol","type":"STRING"},
+{"id":"eventtype","label":"Event Type","type":"STRING"},
+{"id":"startdatetime","label":"Event Start Date","type":"DATE"},
+{"id":"startdatetimetype","label":"Event Start Time","type":"STRING"},
+{"id":"epsestimate","label":"EPS Estimate","type":"NUMBER"},
+{"id":"epsactual","label":"Reported EPS","type":"NUMBER"},
+{"id":"epssurprisepct","label":"Surprise (%)","type":"NUMBER"},
+{"id":"gmtOffsetMilliSeconds","label":"GMT Offset","type":"NUMBER"}],
+"rows":[
+["AAPL","2","2026-10-29T20:30:00.000Z","AMC",1.77,1.85,4.52,-14400000],
+["MC.PA","2","2026-10-14T15:45:00.000Z","TAS",null,null,null,7200000],
+["MC.PA","11","2026-11-20T08:00:00.000Z","TNS",null,null,null,3600000],
+["MSFT","2","2027-01-27T21:00:00.000Z","AMC",3.9,null,null,-18000000],
+["NVDA","1","2026-11-19T22:00:00.000Z","AMC",null,null,null,-18000000],
+["NVDA","2","2026-11-19T21:20:00.000Z","AMC",1.25,1.3,null,-18000000],
+["JPM","2","2027-01-13T11:45:00.000Z","BMO",4.8,null,null,-18000000]
+]}]}],"error":null}}

@@ -88,7 +88,7 @@ class EarningsReminderWorker @AssistedInject constructor(
 
         val found = runSuspendCatching { getTodayEarnings() }.getOrElse { e ->
             return when {
-                force -> report("Échec du calendrier Nasdaq : ${e.message ?: e.javaClass.simpleName}")
+                force -> report("Échec du calendrier des résultats : ${e.message ?: e.javaClass.simpleName}")
                 runAttemptCount < MAX_RETRIES -> Result.retry()
                 else -> Result.success()
             }

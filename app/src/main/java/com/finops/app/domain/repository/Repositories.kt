@@ -144,10 +144,13 @@ interface NewsRepository {
     suspend fun marketNews(): List<NewsArticle>
 }
 
-/** Calendrier des résultats des sociétés américaines (Nasdaq). Lève [com.finops.app.domain.model.MarketDataException]. */
+/** Calendrier des résultats (Yahoo Finance). Lève [com.finops.app.domain.model.MarketDataException]. */
 interface EarningsRepository {
-    /** Publications entre [from] et [to] inclus. */
-    suspend fun calendar(from: LocalDate, to: LocalDate): List<EarningsEvent>
+    /**
+     * Publications de [symbols] entre [from] et [to] inclus ; un symbole sans publication est absent.
+     * [force] : recharge malgré le cache (actualisation manuelle), sauf données très récentes.
+     */
+    suspend fun calendar(symbols: List<Symbol>, from: LocalDate, to: LocalDate, force: Boolean = false): Map<Symbol, List<EarningsEvent>>
 }
 
 /** Planification du rappel quotidien des publications de résultats (tâche de fond). */

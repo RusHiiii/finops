@@ -19,6 +19,8 @@ interface HttpClient {
     suspend fun get(url: String, headers: Map<String, String> = emptyMap()): HttpResponse
 
     suspend fun postForm(url: String, form: Map<String, String>, headers: Map<String, String> = emptyMap()): HttpResponse
+
+    suspend fun postJson(url: String, json: String, headers: Map<String, String> = emptyMap()): HttpResponse
 }
 
 /**
@@ -37,6 +39,9 @@ class UrlConnectionHttpClient @Inject constructor(
         val body = form.entries.joinToString("&") { (k, v) -> "${encode(k)}=${encode(v)}" }
         return request("POST", url, headers + ("Content-Type" to "application/x-www-form-urlencoded;charset=UTF-8"), body)
     }
+
+    override suspend fun postJson(url: String, json: String, headers: Map<String, String>) =
+        request("POST", url, headers + ("Content-Type" to "application/json;charset=UTF-8"), json)
 
     private fun encode(s: String) = URLEncoder.encode(s, Charsets.UTF_8.name())
 

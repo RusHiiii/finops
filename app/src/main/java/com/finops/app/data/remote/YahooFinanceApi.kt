@@ -16,7 +16,8 @@ import javax.inject.Singleton
  * Accès bas niveau à Yahoo Finance (API publique non documentée : peut changer).
  * - `v8/chart` (sans crumb) : cours, historiques, taux de change ;
  * - `v10/quoteSummary` et `v7/quote` (avec crumb) : caractéristiques, cotations groupées ;
- * - `v1/search` (sans crumb) : recherche par nom, ticker ou ISIN.
+ * - `v1/search` (sans crumb) : recherche par nom, ticker ou ISIN ;
+ * - `v1/visualization` (POST, avec crumb) : calendrier des résultats (celui de finance.yahoo.com/calendar/earnings).
  *
  * Le crumb est obtenu une fois par session : `fc.yahoo.com` pose le cookie `A3` (gardé par [HttpClient]),
  * puis `getcrumb` renvoie le jeton associé. Un 401 le renouvelle.
@@ -57,13 +58,18 @@ class YahooFinanceApi @Inject constructor(
     suspend fun search(query: String): JsonElement? =
         getJson("$Q1/v1/finance/search?q=${encode(query)}&quotesCount=$SEARCH_COUNT&newsCount=0&listsCount=0", withCrumb = false)
 
+    /** Requête [body] (JSON) au moteur de recherche d'événements, ici les publications de résultats. */
+    suspend fun visualization(body: String): JsonElement? =
+        gate.withPermit { request("$Q1/v1/finance/visualization?lang=en-US&region=US", withCrumb = true, body = body) }
+
     private suspend fun getJson(url: String, withCrumb: Boolean): JsonElement? = gate.withPermit { request(url, withCrumb) }
 
-    private suspend fun request(url: String, withCrumb: Boolean): JsonElement? {
+    /** GET, ou POST JSON si [body] est fourni. */
+    private suspend fun request(url: String, withCrumb: Boolean, body: String? = null): JsonElement? {
         var renewed = false
         while (true) {
             val full = if (withCrumb) "$url&crumb=${encode(crumb())}" else url
-            val response = send(full)
+            val response = send(full, body)
             when {
                 response.code == 200 -> return parse(response.body)
                 response.code == 404 -> return null
@@ -78,9 +84,9 @@ class YahooFinanceApi @Inject constructor(
     }
 
     /** Envoie la requête, sauf pendant une suspension ; un 429 déclenche la suspension. */
-    private suspend fun send(url: String): HttpResponse {
+    private suspend fun send(url: String, body: String? = null): HttpResponse {
         checkNotBlocked()
-        val response = call { http.get(url, HEADERS) }
+        val response = call { if (body == null) http.get(url, HEADERS) else http.postJson(url, body, HEADERS) }
         if (response.code == 429) {
             blockedUntil = clock.millis() + COOLDOWN_MS
             checkNotBlocked()

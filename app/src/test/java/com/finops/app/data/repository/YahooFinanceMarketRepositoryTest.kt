@@ -38,6 +38,8 @@ class YahooFinanceMarketRepositoryTest {
         }
 
         override suspend fun postForm(url: String, form: Map<String, String>, headers: Map<String, String>) = error("inattendu")
+
+        override suspend fun postJson(url: String, json: String, headers: Map<String, String>) = error("inattendu")
     }
 
     /** Horloge réglable, pour la suspension après un 429. */

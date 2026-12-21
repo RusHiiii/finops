@@ -30,8 +30,8 @@ data class Loadable<T>(
 data class NewsUiState(
     val news: Loadable<List<NewsArticle>> = Loadable(),
     val earnings: Loadable<List<WatchedEarnings>> = Loadable(),
-    /** La watchlist contient au moins une action américaine. */
-    val hasUsStocks: Boolean = true,
+    /** La watchlist contient au moins une action. */
+    val hasStocks: Boolean = true,
 )
 
 @HiltViewModel
@@ -67,12 +67,13 @@ class NewsViewModel @Inject constructor(
         }
     }
 
-    fun refreshEarnings() {
+    /** [force] : actualisation demandée par l'utilisateur (ignore le cache, sauf s'il a moins de 10 min). */
+    fun refreshEarnings(force: Boolean = false) {
         earningsJob?.cancel()
         earningsJob = viewModelScope.launch {
             state.update { it.copy(earnings = it.earnings.copy(refreshing = true, error = null)) }
-            runSuspendCatching { getWatchlistEarnings() }
-                .onSuccess { r -> state.update { it.copy(earnings = Loadable(r.events), hasUsStocks = r.trackedCount > 0) } }
+            runSuspendCatching { getWatchlistEarnings(force = force) }
+                .onSuccess { r -> state.update { it.copy(earnings = Loadable(r.events), hasStocks = r.trackedCount > 0) } }
                 .onFailure { e -> state.update { it.copy(earnings = it.earnings.copy(refreshing = false, error = e.userMessage())) } }
         }
     }

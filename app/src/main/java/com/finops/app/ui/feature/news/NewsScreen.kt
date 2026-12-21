@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -51,6 +52,7 @@ import com.finops.app.domain.model.EarningsTiming
 import com.finops.app.domain.model.NewsArticle
 import com.finops.app.domain.model.Symbol
 import com.finops.app.domain.model.WatchedEarnings
+import com.finops.app.domain.usecase.GetWatchlistEarningsUseCase
 import com.finops.app.ui.common.NewsArticlesCard
 import com.finops.app.ui.common.formatDayHeader
 import com.finops.app.ui.common.formatMoney
@@ -93,8 +95,8 @@ fun NewsScreen(
                     NewsTab(state.news)
                 }
             } else {
-                Refreshable(state.earnings.refreshing && state.earnings.items != null, vm::refreshEarnings) {
-                    EarningsTab(state.earnings, state.hasUsStocks, onOpenInstrument, onExplore)
+                Refreshable(state.earnings.refreshing && state.earnings.items != null, { vm.refreshEarnings(force = true) }) {
+                    EarningsTab(state.earnings, state.hasStocks, onOpenInstrument, onExplore)
                 }
             }
         }
@@ -128,7 +130,7 @@ private fun NewsTab(news: Loadable<List<NewsArticle>>) {
 @Composable
 private fun EarningsTab(
     earnings: Loadable<List<WatchedEarnings>>,
-    hasUsStocks: Boolean,
+    hasStocks: Boolean,
     onOpenInstrument: (Symbol) -> Unit,
     onExplore: () -> Unit,
 ) {
@@ -136,10 +138,10 @@ private fun EarningsTab(
     when {
         items == null && earnings.error != null -> ScrollableMessage { MessageBox(title = "Calendrier indisponible", message = earnings.error) }
         items == null -> LoadingBox()
-        !hasUsStocks -> ScrollableMessage {
+        !hasStocks -> ScrollableMessage {
             MessageBox(
-                title = "Aucune action américaine suivie",
-                message = "Le calendrier affiche les publications de résultats des actions américaines de votre watchlist.",
+                title = "Aucune action suivie",
+                message = "Le calendrier affiche les publications de résultats des actions de votre watchlist.",
                 icon = Icons.Outlined.StarBorder,
                 actionLabel = "Explorer les marchés",
                 onAction = onExplore,
@@ -147,20 +149,26 @@ private fun EarningsTab(
         }
         items.isEmpty() -> ScrollableMessage {
             MessageBox(
-                title = "Aucune publication prévue",
-                message = "Aucune de vos actions américaines ne publie ses résultats dans les 15 prochains jours.",
+                title = "Aucune publication",
+                message = "Aucune de vos actions n'a publié ses résultats ces ${GetWatchlistEarningsUseCase.PAST_DAYS} derniers jours ni ne les publie dans les ${GetWatchlistEarningsUseCase.AHEAD_DAYS} prochains.",
                 icon = Icons.Outlined.CalendarMonth,
             )
         }
         else -> {
             val today = LocalDate.now()
-            LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items.groupBy { it.event.date }.forEach { (date, events) ->
+            val days = items.groupBy { it.event.date }
+            // Ouvre la liste sur aujourd'hui ou la prochaine publication ; les résultats publiés sont au-dessus.
+            val listState = rememberLazyListState(
+                initialFirstVisibleItemIndex = days.keys.indexOfFirst { !it.isBefore(today) }.let { if (it < 0) (days.size - 1).coerceAtLeast(0) else it },
+            )
+            LazyColumn(state = listState, contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                days.forEach { (date, events) ->
                     item(key = date.toString()) {
                         SectionCard(
                             title = date.formatDayHeader() + when (date) {
                                 today -> " · aujourd'hui"
                                 today.plusDays(1) -> " · demain"
+                                today.minusDays(1) -> " · hier"
                                 else -> ""
                             },
                             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
@@ -172,7 +180,7 @@ private fun EarningsTab(
                         }
                     }
                 }
-                item { Caption("Sociétés américaines de votre watchlist · BPA en USD · Source : Nasdaq", Modifier.padding(start = 4.dp)) }
+                item { Caption("Actions de votre watchlist · BPA dans la devise de cotation · Source : Yahoo Finance", Modifier.padding(start = 4.dp)) }
             }
         }
     }
@@ -187,15 +195,15 @@ private fun EarningsRow(item: WatchedEarnings, onClick: () -> Unit) {
         EarningsTiming.UNKNOWN -> null
     }
     val published = e.eps != null
+    val currency = item.currency ?: "USD"
     InstrumentRow(
         ticker = item.symbol.ticker,
         title = item.name,
         subtitle = listOfNotNull(item.symbol.display, timing).joinToString(" · "),
-        trailingTop = if (published) "BPA ${e.eps.formatMoney("USD")}" else e.epsForecast?.let { "Att. ${it.formatMoney("USD")}" },
+        trailingTop = if (published) "BPA ${e.eps.formatMoney(currency)}" else e.epsForecast?.let { "Att. ${it.formatMoney(currency)}" },
         trailingBottom = when {
             e.surprisePercent != null -> { { ChangeBadge(e.surprisePercent) } }
-            published && e.epsForecast != null -> { { Caption("Att. ${e.epsForecast.formatMoney("USD")}") } }
-            e.fiscalQuarter != null -> { { Caption("Trim. ${e.fiscalQuarter}") } }
+            published && e.epsForecast != null -> { { Caption("Att. ${e.epsForecast.formatMoney(currency)}") } }
             else -> null
         },
         trend = e.surprisePercent,

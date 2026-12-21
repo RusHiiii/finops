@@ -3,6 +3,7 @@ package com.finops.app.domain.usecase
 import com.finops.app.domain.model.AssetType
 import com.finops.app.domain.model.NewsArticle
 import com.finops.app.domain.model.WatchedEarnings
+import com.finops.app.domain.model.YahooSymbols
 import com.finops.app.domain.repository.EarningsReminderScheduler
 import com.finops.app.domain.repository.EarningsRepository
 import com.finops.app.domain.repository.NewsRepository
@@ -15,40 +16,41 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** [trackedCount] = actions américaines suivies (0 : rien à chercher). */
+/** [trackedCount] = actions suivies dont la place est gérée (0 : rien à chercher). */
 data class WatchlistEarnings(val trackedCount: Int, val events: List<WatchedEarnings>)
 
 class GetMarketNewsUseCase @Inject constructor(private val repository: NewsRepository) {
     suspend operator fun invoke(): List<NewsArticle> = repository.marketNews()
 }
 
-/** Publications de résultats des actions américaines de la watchlist entre deux dates, triées par date. */
+/** Publications de résultats des actions de la watchlist entre deux dates, triées par date. */
 class GetWatchlistEarningsUseCase @Inject constructor(
     private val watchlist: WatchlistRepository,
     private val earnings: EarningsRepository,
     private val clock: Clock,
 ) {
-    /** Par défaut : d'aujourd'hui à [AHEAD_DAYS] jours. */
+    /** Par défaut : de [PAST_DAYS] jours avant aujourd'hui (résultats publiés) à [AHEAD_DAYS] jours après. */
     suspend operator fun invoke(
-        from: LocalDate = LocalDate.now(clock),
+        from: LocalDate = LocalDate.now(clock).minusDays(PAST_DAYS),
         to: LocalDate = LocalDate.now(clock).plusDays(AHEAD_DAYS),
+        force: Boolean = false,
     ): WatchlistEarnings {
         val tracked = watchlist.getWatchlist()
-            .filter { it.type != AssetType.ETF && it.symbol.exchange in US_EXCHANGES }
-            .associateBy { normalize(it.symbol.ticker) }
+            .filter { it.type != AssetType.ETF && YahooSymbols.toYahoo(it.symbol) != null }
+            .associateBy { it.symbol }
         if (tracked.isEmpty()) return WatchlistEarnings(0, emptyList())
-        val events = earnings.calendar(from, to)
-            .mapNotNull { e -> tracked[normalize(e.ticker)]?.let { WatchedEarnings(it.symbol, it.name, e) } }
+        val events = earnings.calendar(tracked.keys.toList(), from, to, force)
+            .flatMap { (symbol, events) ->
+                val item = tracked[symbol] ?: return@flatMap emptyList()
+                events.map { WatchedEarnings(symbol, item.name, item.currency, it) }
+            }
             .sortedWith(compareBy({ it.event.date }, { it.event.timing }, { it.name }))
         return WatchlistEarnings(tracked.size, events)
     }
 
-    /** « BRK.B » (Google) = « BRK/B » (Nasdaq). */
-    private fun normalize(ticker: String) = ticker.uppercase().filter { it.isLetterOrDigit() }
-
     companion object {
-        const val AHEAD_DAYS = 15L
-        val US_EXCHANGES = setOf("NASDAQ", "NYSE", "NYSEARCA", "NYSEAMERICAN", "NYSEMKT", "BATS")
+        const val PAST_DAYS = 14L
+        const val AHEAD_DAYS = 30L
     }
 }
 

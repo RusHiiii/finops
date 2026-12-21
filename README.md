@@ -59,11 +59,11 @@ Données de marché : **Yahoo Finance** (cours, historiques, recherche) et **jus
 
 ### Actu
 - **Actualités** : articles Boursorama et Fortuneo des 2 derniers jours (via Google Actualités), ouverture de l'article au toucher.
-- **Résultats** : calendrier des publications de résultats des actions américaines de la watchlist (J-7 à J+35) : moment (avant ouverture / après clôture), BPA attendu, BPA publié et écart au consensus.
+- **Résultats** : calendrier des publications de résultats des actions de la watchlist (J-14 à J+30, toutes places gérées) : moment (avant ouverture / après clôture), BPA attendu, BPA publié et écart au consensus. Mis en cache sur disque (12 h, 1 h quand un résultat du jour est attendu) ; en cas d'erreur Yahoo, le dernier calendrier connu reste affiché.
 
 ### Paramètres (icône en haut à droite du Patrimoine)
 - **Sécurité** : verrouillage biométrique (empreinte, visage ou code du téléphone) à l'ouverture et après 30 s en arrière-plan ; désactivé par défaut.
-- **Notifications** : « Me notifier des résultats » — rappel la veille vers 18 h des publications de résultats des actions américaines de la watchlist (le vendredi pour le lundi).
+- **Notifications** : « Me notifier des résultats » — rappel le jour même vers 9 h des publications de résultats des actions de la watchlist (jours ouvrés).
 - **Récap hebdomadaire** : le samedi vers 10 h, performance des 7 derniers jours (hors apports) et plus-value globale (valeur − coût d'achat), pour le patrimoine et chaque portefeuille.
 - Thème clair / sombre / système et 4 couleurs d'accent (Bleu, Émeraude, Violet, Corail).
 - Période par défaut des graphiques, actualisation des cours au lancement.
@@ -162,7 +162,7 @@ Aucune de ces sources ne propose d'API officielle : l'app décode leurs pages et
 | justETF (page de profil par ISIN) | Fiche, composition et risques des ETF |
 | Google Actualités (flux RSS) | Actualités boursières (Boursorama, Fortuneo) |
 | Financial Modeling Prep (images publiques) | Logos des actions |
-| Nasdaq (`api.nasdaq.com/api/calendar/earnings`) | Calendrier des résultats (sociétés américaines) |
+| Yahoo Finance (`v1/finance/visualization`, POST, crumb) | Calendrier des résultats (dates, BPA attendu / publié, surprise) |
 
 Limites connues :
 - **ISIN** : justETF fonctionne par ISIN, que Yahoo ne fournit pas. Il est mémorisé automatiquement lors d'une recherche par ISIN, sinon saisi une fois via « Associer un ISIN » sur la fiche.
@@ -170,5 +170,5 @@ Limites connues :
 - **Change** : la courbe d'historique applique le taux USD/EUR courant à toute la période.
 - **Symboles** : stockés au format `TICKER:PLACE` (codes de place Google Finance : EPA, NASDAQ…) et convertis vers Yahoo (`CW8.PA`, `AAPL`) par `YahooSymbols` ; une place absente de cette table n'est pas gérée.
 - **Devises** : seules EUR et USD sont gérées pour les positions.
-- **Résultats** : uniquement les sociétés cotées aux États-Unis (pas de source gratuite fiable pour l'Europe).
+- **Résultats** : API Yahoo non documentée ; le BPA est affiché dans la devise de cotation (peut différer de la devise de publication pour une cotation secondaire).
 

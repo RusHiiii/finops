@@ -234,7 +234,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                 SectionCard(title = "Notifications") {
                     NotificationSetting(
                         title = "Me notifier des résultats",
-                        caption = "Le jour même vers 9 h, pour les actions américaines de la watchlist qui publient leurs résultats.",
+                        caption = "Le jour même vers 9 h, pour les actions de la watchlist qui publient leurs résultats.",
                         checked = settings.notifyEarnings,
                         onCheckedChange = { onNotify(NotificationKind.EARNINGS, it) },
                         testing = testingNotification == NotificationKind.EARNINGS,

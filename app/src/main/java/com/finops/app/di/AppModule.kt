@@ -5,13 +5,15 @@ import com.finops.app.common.DefaultDispatcher
 import com.finops.app.common.IoDispatcher
 import com.finops.app.data.local.AppDatabase
 import com.finops.app.data.local.ContentResolverDocumentStorage
+import com.finops.app.data.local.EarningsCacheStorage
+import com.finops.app.data.local.FileEarningsCacheStorage
 import com.finops.app.data.remote.HttpClient
 import com.finops.app.data.work.WorkManagerEarningsReminderScheduler
 import com.finops.app.data.work.WorkManagerWeeklyRecapScheduler
 import com.finops.app.data.remote.UrlConnectionHttpClient
 import com.finops.app.data.repository.YahooFinanceMarketRepository
 import com.finops.app.data.repository.GoogleNewsRepository
-import com.finops.app.data.repository.NasdaqEarningsRepository
+import com.finops.app.data.repository.YahooEarningsRepository
 import com.finops.app.data.repository.JustEtfFundRepository
 import com.finops.app.data.repository.PreferencesSettingsRepository
 import com.finops.app.data.repository.RoomBackupRepository
@@ -95,7 +97,10 @@ abstract class DataModule {
     abstract fun newsRepository(impl: GoogleNewsRepository): NewsRepository
 
     @Binds
-    abstract fun earningsRepository(impl: NasdaqEarningsRepository): EarningsRepository
+    abstract fun earningsRepository(impl: YahooEarningsRepository): EarningsRepository
+
+    @Binds
+    abstract fun earningsCacheStorage(impl: FileEarningsCacheStorage): EarningsCacheStorage
 
     @Binds
     abstract fun earningsReminderScheduler(impl: WorkManagerEarningsReminderScheduler): EarningsReminderScheduler
